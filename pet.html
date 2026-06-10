@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pet Details - Paws & Pals Admin</title>
+    <script src="config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* --- Existing Styles (Unchanged) --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(180deg, #f5f7fa 0%, #eef2ff 100%); color: #333; }
+        .header { background: white; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-logo { max-width: 40px; height: auto; }
+        .header-title { font-size: 24px; font-weight: 700; color: #667eea; }
+        .back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; background: #f0f3ff; color: #667eea; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; transition: all 0.2s ease; }
+        .back-btn:hover { background: #e3e9ff; transform: translateY(-1px); }
+        .main-content { padding: 30px; max-width: 1400px; margin: 0 auto; }
+        .page-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+        .page-title { font-size: 32px; font-weight: 800; color: #222; margin-bottom: 8px; }
+        .page-subtitle { color: #777; font-size: 14px; }
+        .status-badge { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+        .status-badge.available { background: #d4edda; color: #155724; }
+        .status-badge.pending { background: #fff3cd; color: #856404; }
+        .status-badge.adopted { background: #d1ecf1; color: #0c5460; }
+        .overview-card, .section-card { background: white; border-radius: 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); border: 1px solid rgba(102, 126, 234, 0.08); padding: 24px; margin-bottom: 24px; }
+        .overview-card { margin-bottom: 28px; }
+        .overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+        .stat-box { background: linear-gradient(180deg, #f9fbff 0%, #ffffff 100%); border: 1px solid #eef2ff; border-radius: 12px; padding: 16px; }
+        .stat-label { color: #7d8597; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .stat-value { font-size: 16px; font-weight: 700; color: #222; word-break: break-word; }
+        .section-title { font-size: 20px; font-weight: 800; color: #222; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .count-pill { background: #667eea; color: white; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
+        .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .detail-item { border: 1px solid #edf0f7; border-radius: 12px; padding: 14px 16px; background: #fcfdff; }
+        .detail-label { font-size: 11px; color: #8a93a6; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+        .detail-value { font-size: 15px; color: #222; font-weight: 600; word-break: break-word; }
+        .detail-value.empty { color: #b1b7c4; font-style: italic; font-weight: 500; }
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead { background: #f9f9fb; }
+        th { padding: 14px; text-align: left; font-weight: 700; color: #667; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 2px solid #e8ebf3; }
+        td { padding: 14px; border-bottom: 1px solid #eef1f6; font-size: 14px; vertical-align: top; }
+        tbody tr:hover { background: #fafbff; }
+        .empty-state, .loading-state, .error-state { text-align: center; padding: 42px 20px; color: #7c8497; }
+        .empty-state-icon, .error-icon { font-size: 44px; margin-bottom: 12px; }
+        .loading-state { color: #667eea; }
+        .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid #edf0f7; border-top: 3px solid #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 10px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .message-preview { max-width: 280px; color: #4b5563; }
+        .message-preview.empty { color: #b1b7c4; font-style: italic; }
+
+        /* Layout container for pet details and images side-by-side */
+        .pet-details-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        /* Prevent cascading breakages from existing media queries */
+        @media (max-width: 1000px) {
+            .pet-details-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Image Gallery Styling */
+        .pet-images-card {
+            display: flex;
+            flex-direction: column;
+            gap: 24px; /* Balanced separate blocks */
+        }
+
+        .image-block {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .main-image-container {
+            width: 100%;
+            aspect-ratio: 1 / 1; /* Keep main images beautifully square */
+            background: #f8fafc;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            position: relative;
+        }
+
+        .main-image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.3s ease;
+        }
+
+        .thumbnail-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 10px;
+            width: 100%;
+        }
+
+        .thumbnail-item {
+            aspect-ratio: 1 / 1;
+            background: #f8fafc;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .thumbnail-item:hover {
+            transform: translateY(-2px);
+            border-color: #cbd5e1;
+        }
+
+        .thumbnail-item.active {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+        }
+
+        .thumbnail-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* State management animation configurations */
+        .main-image-container.loading img { opacity: 0; }
+        .main-image-container.error img { opacity: 0; }
+        
+        .image-placeholder-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #94a3b8;
+            font-size: 14px;
+            font-weight: 600;
+            display: none;
+            text-align: center;
+            width: 90%;
+        }
+
+        .main-image-container.error .image-placeholder-text { display: block; color: #ef4444; }
+        .main-image-container.empty .image-placeholder-text { display: block; }
+
+        .image-section-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #222;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        /* Media queries update */
+        @media (max-width: 900px) {
+            .overview-grid, .details-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .main-content { padding: 16px; }
+            .header { padding: 16px; gap: 12px; flex-wrap: wrap; }
+            .page-title { font-size: 26px; }
+            td, th { padding: 12px 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <img src="images/logo-02.png" alt="Paws & Pals" class="header-logo">
+        </div>
+        <a href="pets.html" class="back-btn">← Back to Pets</a>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <div>
+                <div class="page-title" id="petTitle">Pet Details</div>
+                <div class="page-subtitle" id="petSubtitle">Loading pet profile...</div>
+            </div>
+            <div id="petStatusBadge" class="status-badge pending">Loading</div>
+        </div>
+
+        <div class="pet-details-layout">
+            
+            <div class="details-column">
+                <div class="overview-card">
+                    <div class="section-title">
+                        <span>Pet Overview</span>
+                    </div>
+                    <div class="overview-grid" id="overviewGrid">
+                        <div class="stat-box">
+                            <div class="stat-label">Loading</div>
+                            <div class="stat-value spinner"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-title">
+                        <span>All Pet Details</span>
+                    </div>
+                    <div class="details-grid" id="petDetails"></div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-title">
+                        <span>Owner Information</span>
+                    </div>
+                    <div class="details-grid" id="ownerDetails"></div>
+                </div>
+            </div>
+
+            <div class="section-card pet-images-card">
+                <div class="image-block">
+                    <div class="image-section-title">
+                        <span>Pet Photos</span>
+                        <span class="count-pill" id="imagesCount">0</span>
+                    </div>
+                    <div class="main-image-container" id="mainImageContainer">
+                        <img src="" alt="Main Pet Image" id="mainPetImage">
+                        <div class="image-placeholder-text" id="imagePlaceholderText">No images available</div>
+                        <div class="loading-state spinner" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none;"></div>
+                    </div>
+                    <div class="thumbnail-strip" id="thumbnailStrip"></div>
+                </div>
+
+                <div class="image-block">
+                    <div class="image-section-title">
+                        <span>Medical Records</span>
+                        <span class="count-pill" id="medicalRecordsCount">0</span>
+                    </div>
+                    <div class="main-image-container" id="mainMedicalContainer">
+                        <img src="" alt="Main Medical Record Image" id="mainMedicalImage">
+                        <div class="image-placeholder-text" id="medicalPlaceholderText">No medical records available</div>
+                    </div>
+                    <div class="thumbnail-strip" id="medicalThumbnailStrip"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">
+                <span>Adoption Requests</span>
+                <span class="count-pill" id="requestsCount">0</span>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Requester</th>
+                            <th>Direction</th>
+                            <th>Status</th>
+                            <th>Message</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsBody">
+                        <tr>
+                            <td colspan="5">
+                                <div class="loading-state">
+                                    <span class="spinner"></span>Loading adoption requests...
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Core Application State ---
+        let supabaseClient = null;
+        let currentPet = null;
+        let currentOwner = null;
+        let petRequests = [];
+        let petImages = []; 
+        let medicalRecordImages = [];
+
+        // Initialize Supabase Client
+        if (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY &&
+            CONFIG.SUPABASE_URL !== 'YOUR_SUPABASE_URL' && CONFIG.SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY') {
+            try {
+                supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+            } catch (error) {
+                console.error('Error initializing Supabase:', error);
+            }
+        }
+
+        // --- Core Utility Functions ---
+        function getPetId() { const params = new URLSearchParams(window.location.search); return params.get('id'); }
+        function formatDate(dateStr) { if (!dateStr) return '-'; const date = new Date(dateStr); return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }); }
+        function formatAge(months) { if (months === null || months === undefined || months === '') return '-'; const numericMonths = Number(months); if (Number.isNaN(numericMonths)) return '-'; if (numericMonths === 0) return 'Newborn'; if (numericMonths < 12) return `${numericMonths} month${numericMonths === 1 ? '' : 's'}`; const years = Math.floor(numericMonths / 12); const remainder = numericMonths % 12; if (remainder === 0) return `${years} year${years === 1 ? '' : 's'}`; return `${years} year${years === 1 ? '' : 's'} ${remainder} month${remainder === 1 ? '' : 's'}`; }
+        function valueOrEmpty(value) { return value ? value : '-'; }
+        function previewMessage(message) { if (!message) return '-'; return message.length > 90 ? `${message.slice(0, 90)}...` : message; }
+
+        function normalizeImageList(value) {
+            if (!value) return [];
+            if (Array.isArray(value)) {
+                return value.flatMap(item => {
+                    if (!item) return [];
+                    if (typeof item === 'string') return [item];
+                    if (typeof item === 'object') {
+                        return [item.url, item.image_url, item.src, item.path].filter(Boolean);
+                    }
+                    return [];
+                }).filter(Boolean);
+            }
+            if (typeof value === 'string') return [value];
+            if (typeof value === 'object') return [value.url, value.image_url, value.src, value.path].filter(Boolean);
+            return [];
+        }
+        
+        function setStatusBadge(status) {
+            const badge = document.getElementById('petStatusBadge');
+            if (!badge) return;
+            const normalizedStatus = (status || 'pending').toLowerCase();
+            badge.className = `status-badge ${normalizedStatus}`;
+            badge.textContent = normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1);
+        }
+
+        // --- Core Content Renderers ---
+        function renderOverview() {
+            const overviewGrid = document.getElementById('overviewGrid');
+            const pet = currentPet || {};
+            overviewGrid.innerHTML = `
+                <div class="stat-box"><div class="stat-label">Pet Name</div><div class="stat-value">${valueOrEmpty(pet.name)}</div></div>
+                <div class="stat-box"><div class="stat-label">Species</div><div class="stat-value">${valueOrEmpty(pet.species)}</div></div>
+                <div class="stat-box"><div class="stat-label">Listed</div><div class="stat-value">${formatDate(pet.created_at)}</div></div>
+            `;
+        }
+
+        function renderPetDetails() {
+            const details = document.getElementById('petDetails');
+            const pet = currentPet || {};
+            const fields = [['Name', pet.name], ['Species', pet.species], ['Breed', pet.breed], ['Gender', pet.gender], ['Age', formatAge(pet.age_months)], ['Temperament', pet.temperament], ['Spayed/Neutered', pet.is_spayed_neutered ? 'Yes' : 'No'], ['Vaccinated', pet.is_vaccinated ? 'Yes' : 'No'], ['Has Microchip', pet.has_microchip ? 'Yes' : 'No'], ['Adoption Status', pet.adoption_status], ['Owner ID', pet.owner_id], ['Pet ID', pet.id], ['Listed Date', formatDate(pet.created_at)]];
+            details.innerHTML = fields.map(([label, value]) => `<div class="detail-item"><div class="detail-label">${label}</div><div class="detail-value ${value ? '' : 'empty'}">${value ? value : '-'}</div></div>`).join('');
+        }
+
+        function renderOwnerDetails() {
+            const details = document.getElementById('ownerDetails');
+            const owner = currentOwner || {};
+            const fields = [['Username', owner.username], ['Full Name', owner.full_name], ['Phone', owner.phone], ['Verified', owner.isVerified ? 'Yes' : 'No'], ['Joined', formatDate(owner.created_at)]];
+            details.innerHTML = fields.map(([label, value]) => `<div class="detail-item"><div class="detail-label">${label}</div><div class="detail-value ${value ? '' : 'empty'}">${value ? value : '-'}</div></div>`).join('');
+        }
+
+        function renderRequests(profileMap) {
+            const tbody = document.getElementById('requestsBody');
+            const count = document.getElementById('requestsCount');
+            if (petRequests.length === 0) { tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-state-icon">💬</div><div>No adoption requests found</div></div></td></tr>`; count.textContent = '0'; return; }
+            tbody.innerHTML = petRequests.map(request => {
+                const requester = profileMap[request.requester_id];
+                const direction = request.requester_id === currentPet?.owner_id ? 'Owner' : 'Requester';
+                return `<tr><td><strong>${requester?.username || requester?.full_name || 'Unknown User'}</strong></td><td>${direction}</td><td><span class="status-badge ${request.status || 'pending'}">${request.status || 'Pending'}</span></td><td><div class="message-preview ${request.message ? '' : 'empty'}">${previewMessage(request.message)}</div></td><td>${formatDate(request.created_at)}</td></tr>`;
+            }).join('');
+            count.textContent = String(petRequests.length);
+        }
+
+        // --- RENDERER FOR PET IMAGES ---
+        function renderPetImages(urls) {
+            const container = document.getElementById('mainImageContainer');
+            const mainImage = document.getElementById('mainPetImage');
+            const placeholder = document.getElementById('imagePlaceholderText');
+            const strip = document.getElementById('thumbnailStrip');
+            const countLabel = document.getElementById('imagesCount');
+
+            container.className = 'main-image-container';
+            mainImage.src = '';
+            strip.innerHTML = '';
+            petImages = normalizeImageList(urls);
+            countLabel.textContent = petImages.length;
+
+            if (petImages.length === 0) {
+                container.classList.add('empty');
+                return;
+            }
+
+            container.classList.add('loading');
+            mainImage.onload = () => { container.classList.remove('loading'); };
+            mainImage.onerror = () => { 
+                container.classList.remove('loading'); 
+                container.classList.add('error');
+                placeholder.textContent = "Failed to load image";
+            };
+
+            window.selectPetImage = function(index) {
+                if (index < 0 || index >= petImages.length) return;
+                const thumbnails = strip.querySelectorAll('.thumbnail-item');
+                thumbnails.forEach((thumb, i) => { thumb.classList.toggle('active', i === index); });
+                mainImage.src = petImages[index];
+            };
+
+            strip.innerHTML = petImages.map((url, index) => `
+                <div class="thumbnail-item ${index === 0 ? 'active' : ''}" onclick="selectPetImage(${index})">
+                    <img src="${url}" alt="Pet Thumbnail ${index + 1}">
+                </div>
+            `).join('');
+
+            selectPetImage(0);
+        }
+
+        // --- NEW RENDERER FOR MEDICAL RECORDS (Mirrors Pet Photos logic exactly) ---
+        function renderMedicalRecords(urls) {
+            const container = document.getElementById('mainMedicalContainer');
+            const mainImage = document.getElementById('mainMedicalImage');
+            const placeholder = document.getElementById('medicalPlaceholderText');
+            const strip = document.getElementById('medicalThumbnailStrip');
+            const countLabel = document.getElementById('medicalRecordsCount');
+
+            container.className = 'main-image-container';
+            mainImage.src = '';
+            strip.innerHTML = '';
+            medicalRecordImages = normalizeImageList(urls);
+            countLabel.textContent = medicalRecordImages.length;
+
+            if (medicalRecordImages.length === 0) {
+                container.classList.add('empty');
+                return;
+            }
+
+            container.classList.add('loading');
+            mainImage.onload = () => { container.classList.remove('loading'); };
+            mainImage.onerror = () => { 
+                container.classList.remove('loading'); 
+                container.classList.add('error');
+                placeholder.textContent = "Failed to load medical image";
+            };
+
+            window.selectMedicalImage = function(index) {
+                if (index < 0 || index >= medicalRecordImages.length) return;
+                const thumbnails = strip.querySelectorAll('.thumbnail-item');
+                thumbnails.forEach((thumb, i) => { thumb.classList.toggle('active', i === index); });
+                mainImage.src = medicalRecordImages[index];
+            };
+
+            strip.innerHTML = medicalRecordImages.map((url, index) => `
+                <div class="thumbnail-item ${index === 0 ? 'active' : ''}" onclick="selectMedicalImage(${index})">
+                    <img src="${url}" alt="Medical Thumbnail ${index + 1}">
+                </div>
+            `).join('');
+
+            selectMedicalImage(0);
+        }
+
+        // --- ASYNC DATA FETCH MODULES ---
+        async function fetchPetData(petId) {
+            const { data, error } = await supabaseClient
+                .from('pets')
+                .select('*') 
+                .eq('id', petId)
+                .maybeSingle();
+
+            if (error) throw error;
+            currentPet = data;
+        }
+
+        async function fetchOwnerData(ownerId) {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', ownerId)
+                    .maybeSingle();
+                if (error) throw error;
+                currentOwner = data;
+            } catch (err) {
+                console.error("Failed loading target profile data cleanly:", err);
+                document.getElementById('ownerDetails').innerHTML = `<div class="error-state" style="grid-column: 1/-1;">⚠️ Failed to load owner info.</div>`;
+            }
+        }
+
+        async function fetchPetRequests(petId) {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('adoption_requests')
+                    .select('id, pet_id, requester_id, owner_id, message, status, created_at')
+                    .eq('pet_id', petId)
+                    .order('created_at', { ascending: false });
+                if (error) throw error;
+                petRequests = data || [];
+            } catch (err) {
+                console.error("Failed extracting adoption requests rows safely:", err);
+                document.getElementById('requestsBody').innerHTML = `<tr><td colspan="5"><div class="error-state">⚠️ Failed loading requests.</div></td></tr>`;
+            }
+        }
+
+        async function fetchProfileMap(requests, ownerId) {
+            const profileMap = {};
+            const profileIds = [...new Set([ownerId, ...requests.map(req => req.requester_id).filter(Boolean)])];
+            if (profileIds.length === 0) return profileMap;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .select('id, username, full_name')
+                    .in('id', profileIds);
+                if (error) throw error;
+                data?.forEach(profile => { profileMap[profile.id] = profile; });
+            } catch (err) { console.error("Failed assembling mapping references array:", err); }
+            return profileMap;
+        }
+
+        // --- Core Page Loader ---
+        async function loadPetPage() {
+            const petId = getPetId();
+            const petTitle = document.getElementById('petTitle');
+            const petSubtitle = document.getElementById('petSubtitle');
+
+            if (!petId) {
+                petTitle.textContent = 'Pet not found';
+                petSubtitle.textContent = 'No pet ID was provided in the URL.';
+                document.getElementById('petStatusBadge').textContent = 'Missing ID';
+                return;
+            }
+
+            if (!supabaseClient) {
+                petTitle.textContent = 'Database unavailable';
+                petSubtitle.textContent = 'Supabase client could not find valid environment variables configuration definitions.';
+                return;
+            }
+
+            try {
+                // 1. Fetch core entity data first
+                await fetchPetData(petId);
+
+                if (!currentPet) {
+                    petTitle.textContent = 'Pet Not Found';
+                    petSubtitle.textContent = `Could not locate a record matching ID: ${petId}`;
+                    return;
+                }
+
+                console.log("RAW PET DATA FROM SUPABASE:", currentPet);
+
+                // 2. Map interface properties immediately so page doesn't feel stuck
+                petTitle.textContent = currentPet.name || 'Pet Details';
+                petSubtitle.textContent = `Pet ID: ${currentPet.id}`;
+                setStatusBadge(currentPet.adoption_status);
+                
+                // --- IMAGE RESOLUTION PIPELINE ---
+                let imagesToRender = [];
+                if (currentPet.photo_urls && Array.isArray(currentPet.photo_urls) && currentPet.photo_urls.length > 0) {
+                    imagesToRender = currentPet.photo_urls;
+                } else if (currentPet.photo_url) {
+                    imagesToRender = [currentPet.photo_url];
+                }
+
+                // Render both layout identical blocks
+                renderPetImages(imagesToRender);
+                renderMedicalRecords(currentPet.medical_records);
+
+                renderOverview();
+                renderPetDetails();
+
+                // 3. Isolated secondary lookups so they can fail safely
+                if (currentPet.owner_id) {
+                    await fetchOwnerData(currentPet.owner_id);
+                    if (currentOwner) renderOwnerDetails();
+                }
+
+                await fetchPetRequests(petId);
+                const profileMap = await fetchProfileMap(petRequests, currentPet.owner_id);
+                renderRequests(profileMap);
+
+            } catch (error) {
+                console.error('Fatal runtime error parsing pet processing steps:', error);
+                petTitle.textContent = 'Error Loading Page';
+                petSubtitle.textContent = 'Check your database connection pipeline parameters via browser inspector console layout panel options.';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', loadPetPage);
+    </script>
+</body>
+</html>

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details - Paws & Pals Admin</title>
+    <script src="config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #f5f7fa 0%, #eef2ff 100%);
+            color: #333;
+        }
+
+        .header {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-logo {
+            max-width: 40px;
+            height: auto;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            background: #f0f3ff;
+            color: #667eea;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            background: #e3e9ff;
+            transform: translateY(-1px);
+        }
+
+        .main-content {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .page-title {
+            font-size: 32px;
+            font-weight: 800;
+            color: #222;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .status-badge.verified {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.unverified {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.approved {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.rejected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-badge.cancelled {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .overview-card,
+        .section-card {
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(102, 126, 234, 0.08);
+        }
+
+        .overview-card {
+            padding: 24px;
+            margin-bottom: 28px;
+        }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .stat-box {
+            background: linear-gradient(180deg, #f9fbff 0%, #ffffff 100%);
+            border: 1px solid #eef2ff;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .stat-label {
+            color: #7d8597;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+            word-break: break-word;
+        }
+
+        .section-card {
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #222;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .count-pill {
+            background: #667eea;
+            color: white;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .detail-item {
+            border: 1px solid #edf0f7;
+            border-radius: 12px;
+            padding: 14px 16px;
+            background: #fcfdff;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            color: #8a93a6;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 6px;
+        }
+
+        .detail-value {
+            font-size: 15px;
+            color: #222;
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .detail-value.empty {
+            color: #b1b7c4;
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f9f9fb;
+        }
+
+        th {
+            padding: 14px;
+            text-align: left;
+            font-weight: 700;
+            color: #667;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            border-bottom: 2px solid #e8ebf3;
+        }
+
+        td {
+            padding: 14px;
+            border-bottom: 1px solid #eef1f6;
+            font-size: 14px;
+            vertical-align: top;
+        }
+
+        tbody tr:hover {
+            background: #fafbff;
+        }
+
+        .empty-state,
+        .loading-state,
+        .error-state {
+            text-align: center;
+            padding: 42px 20px;
+            color: #7c8497;
+        }
+
+        .empty-state-icon,
+        .error-icon {
+            font-size: 44px;
+            margin-bottom: 12px;
+        }
+
+        .loading-state {
+            color: #667eea;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid #edf0f7;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .message-preview {
+            max-width: 280px;
+            color: #4b5563;
+        }
+
+        .message-preview.empty {
+            color: #b1b7c4;
+            font-style: italic;
+        }
+
+        .inline-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .inline-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 900px) {
+            .overview-grid,
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 16px;
+            }
+
+            .header {
+                padding: 16px;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+
+            .page-title {
+                font-size: 26px;
+            }
+
+            td, th {
+                padding: 12px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <img src="images/logo-02.png" alt="Paws & Pals" class="header-logo">
+        </div>
+        <a href="users.html" class="back-btn">← Back to Users</a>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <div>
+                <div class="page-title" id="userTitle">User Details</div>
+                <div class="page-subtitle" id="userSubtitle">Loading user profile...</div>
+            </div>
+            <div id="userStatusBadge" class="status-badge pending">Loading</div>
+        </div>
+
+        <div class="overview-card">
+            <div class="section-title">
+                <span>User Information</span>
+            </div>
+            <div class="overview-grid" id="overviewGrid">
+                <div class="stat-box">
+                    <div class="stat-label">Loading</div>
+                    <div class="stat-value">Fetching user data...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">
+                <span>Profile Information</span>
+            </div>
+            <div class="details-grid" id="profileDetails"></div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">
+                <span>Listed Pets</span>
+                <span class="count-pill" id="petsCount">0</span>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pet Name</th>
+                            <th>Species</th>
+                            <th>Breed</th>
+                            <th>Gender</th>
+                            <th>Age</th>
+                            <th>Status</th>
+                            <th>Listed</th>
+                        </tr>
+                    </thead>
+                    <tbody id="petsBody">
+                        <tr>
+                            <td colspan="7">
+                                <div class="loading-state">
+                                    <span class="spinner"></span>Loading pets...
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">
+                <span>Adoption Requests</span>
+                <span class="count-pill" id="requestsCount">0</span>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Direction</th>
+                            <th>Pet</th>
+                            <th>Counterpart</th>
+                            <th>Status</th>
+                            <th>Message</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsBody">
+                        <tr>
+                            <td colspan="6">
+                                <div class="loading-state">
+                                    <span class="spinner"></span>Loading adoption requests...
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let supabaseClient = null;
+let currentUser = null;
+let userPets = [];
+let userRequests = [];
+
+if (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY &&
+    CONFIG.SUPABASE_URL !== 'YOUR_SUPABASE_URL' && CONFIG.SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY') {
+    try {
+        supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    } catch (error) {
+        console.error('Error initializing Supabase:', error);
+    }
+}
+
+function getUserId() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('id');
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return '-';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatAge(months) {
+    if (months === null || months === undefined || months === '') return '-';
+    const numericMonths = Number(months);
+    if (Number.isNaN(numericMonths)) return '-';
+    if (numericMonths === 0) return 'Newborn';
+    if (numericMonths < 12) return `${numericMonths} month${numericMonths === 1 ? '' : 's'}`;
+    const years = Math.floor(numericMonths / 12);
+    const remainder = numericMonths % 12;
+    if (remainder === 0) return `${years} year${years === 1 ? '' : 's'}`;
+    return `${years} year${years === 1 ? '' : 's'} ${remainder} month${remainder === 1 ? '' : 's'}`;
+}
+
+function valueOrEmpty(value) {
+    return value ? value : '-';
+}
+
+function previewMessage(message) {
+    if (!message) return '-';
+    return message.length > 80 ? `${message.slice(0, 80)}...` : message;
+}
+
+function setStatusBadge(isVerified) {
+    const badge = document.getElementById('userStatusBadge');
+    if (!badge) return;
+    badge.className = `status-badge ${isVerified ? 'verified' : 'unverified'}`;
+    badge.textContent = isVerified ? 'Verified' : 'Unverified';
+}
+
+function normalizeQueryRows(data) {
+    return Array.isArray(data) ? data : [];
+}
+
+function renderOverview() {
+    const overviewGrid = document.getElementById('overviewGrid');
+    const user = currentUser || {};
+    overviewGrid.innerHTML = `
+        <div class="stat-box">
+            <div class="stat-label">Username</div>
+            <div class="stat-value">${valueOrEmpty(user.username)}</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Full Name</div>
+            <div class="stat-value">${valueOrEmpty(user.full_name)}</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Joined</div>
+            <div class="stat-value">${formatDate(user.created_at)}</div>
+        </div>
+    `;
+}
+
+function renderProfileDetails() {
+    const details = document.getElementById('profileDetails');
+    const user = currentUser || {};
+    const fields = [
+        ['Username', user.username],
+        ['Full Name', user.full_name],
+        ['Email', user.email],
+        ['Phone', user.phone],
+        ['Birthdate', formatDate(user.birthdate)],
+        ['Nationality', user.nationality],
+        ['Address', user.address],
+        ['Barangay', user.barangay],
+        ['City', user.city],
+        ['Province', user.province],
+        ['Country', user.country],
+        ['Member Since', formatDate(user.created_at)]
+    ];
+
+    details.innerHTML = fields.map(([label, value]) => `
+        <div class="detail-item">
+            <div class="detail-label">${label}</div>
+            <div class="detail-value ${value ? '' : 'empty'}">${value ? value : '-'}</div>
+        </div>
+    `).join('');
+}
+
+function renderPets() {
+    const tbody = document.getElementById('petsBody');
+    const count = document.getElementById('petsCount');
+
+    if (userPets.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🐾</div>
+                        <div>No listed pets found</div>
+                    </div>
+                </td>
+            </tr>
+        `;
+        count.textContent = '0';
+        return;
+    }
+
+    tbody.innerHTML = userPets.map(pet => `
+        <tr>
+            <td><strong>${pet.name || '-'}</strong></td>
+            <td>${pet.species || '-'}</td>
+            <td>${pet.breed || '-'}</td>
+            <td>${pet.gender || '-'}</td>
+            <td>${formatAge(pet.age_months)}</td>
+            <td><span class="status-badge ${pet.adoption_status || 'pending'}">${pet.adoption_status || 'Pending'}</span></td>
+            <td>${formatDate(pet.created_at)}</td>
+        </tr>
+    `).join('');
+
+    count.textContent = String(userPets.length);
+}
+
+function renderRequests(petMap, profileMap) {
+    const tbody = document.getElementById('requestsBody');
+    const count = document.getElementById('requestsCount');
+
+    if (userRequests.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💬</div>
+                        <div>No adoption requests found</div>
+                    </div>
+                </td>
+            </tr>
+        `;
+        count.textContent = '0';
+        return;
+    }
+
+    tbody.innerHTML = userRequests.map(request => {
+        const isOutgoing = request.requester_id === currentUser?.id;
+        const direction = isOutgoing ? 'Sent' : 'Received';
+        const counterpartId = isOutgoing ? request.owner_id : request.requester_id;
+        const counterpart = profileMap[counterpartId];
+        const pet = petMap[request.pet_id];
+
+        return `
+            <tr>
+                <td>${direction}</td>
+                <td><strong>${pet?.name || '-'}</strong></td>
+                <td>${counterpart?.username || counterpart?.full_name || '-'}</td>
+                <td><span class="status-badge ${request.status || 'pending'}">${request.status || 'Pending'}</span></td>
+                <td><div class="message-preview ${request.message ? '' : 'empty'}">${previewMessage(request.message)}</div></td>
+                <td>${formatDate(request.created_at)}</td>
+            </tr>
+        `;
+    }).join('');
+
+    count.textContent = String(userRequests.length);
+}
+
+// Isolated fetch modules to prevent cascading breakages
+async function fetchUserData(userId) {
+    try {
+        const { data, error } = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .eq('id', userId)
+            .maybeSingle();
+
+        if (error) throw error;
+        currentUser = data;
+    } catch (err) {
+        console.error("Error loading profile details:", err);
+    }
+}
+
+async function fetchUserPets(userId) {
+    try {
+        const { data, error } = await supabaseClient
+            .from('pets')
+            .select('id, name, species, breed, gender, age_months, adoption_status, created_at')
+            .eq('owner_id', userId)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        userPets = data || [];
+    } catch (err) {
+        console.error("Error loading user pets:", err);
+        document.getElementById('petsBody').innerHTML = `<tr><td colspan="7"><div class="error-state">⚠️ Error loading pets data.</div></td></tr>`;
+    }
+}
+
+async function fetchUserRequests(userId) {
+    try {
+        // Separated to prevent one bad filter query from sabotaging everything
+        const sentResult = await supabaseClient
+            .from('adoption_requests')
+            .select('id, pet_id, requester_id, owner_id, message, status, created_at')
+            .eq('requester_id', userId);
+
+        const receivedResult = await supabaseClient
+            .from('adoption_requests')
+            .select('id, pet_id, requester_id, owner_id, message, status, created_at')
+            .eq('owner_id', userId);
+
+        const mergedRequests = [
+            ...normalizeQueryRows(sentResult.data),
+            ...normalizeQueryRows(receivedResult.data)
+        ];
+
+        userRequests = mergedRequests.filter((request, index, collection) => 
+            index === collection.findIndex(entry => entry.id === request.id)
+        );
+
+        userRequests.sort((left, right) => new Date(right.created_at || 0) - new Date(left.created_at || 0));
+        return userRequests;
+    } catch (err) {
+        console.error("Error loading adoption requests rows:", err);
+        document.getElementById('requestsBody').innerHTML = `<tr><td colspan="6"><div class="error-state">⚠️ Error loading requests.</div></td></tr>`;
+        return [];
+    }
+}
+
+async function fetchLookupMaps(requests) {
+    const petMap = {};
+    const profileMap = {};
+    if (!requests || requests.length === 0) return { petMap, profileMap };
+
+    const petIds = [...new Set(requests.map(request => request.pet_id).filter(Boolean))];
+    const profileIds = [...new Set(requests.flatMap(request => [request.requester_id, request.owner_id]).filter(Boolean))];
+
+    try {
+        if (petIds.length > 0) {
+            const { data: petData } = await supabaseClient
+                .from('pets')
+                .select('id, name')
+                .in('id', petIds);
+            petData?.forEach(pet => { petMap[pet.id] = pet; });
+        }
+
+        if (profileIds.length > 0) {
+            const { data: profileData } = await supabaseClient
+                .from('profiles')
+                .select('id, username, full_name')
+                .in('id', profileIds);
+            profileData?.forEach(profile => { profileMap[profile.id] = profile; });
+        }
+    } catch (err) {
+        console.error("Error parsing maps details:", err);
+    }
+
+    return { petMap, profileMap };
+}
+
+async function loadUserPage() {
+    const userId = getUserId();
+    const userTitle = document.getElementById('userTitle');
+    const userSubtitle = document.getElementById('userSubtitle');
+
+    if (!userId) {
+        userTitle.textContent = 'User not found';
+        userSubtitle.textContent = 'No user ID was provided in the URL.';
+        document.getElementById('userStatusBadge').textContent = 'Missing ID';
+        return;
+    }
+
+    if (!supabaseClient) {
+        userTitle.textContent = 'Database unavailable';
+        userSubtitle.textContent = 'Supabase client is not configured correctly.';
+        return;
+    }
+
+    // Step-by-step loading so a single query failure won't crash the interface
+    await fetchUserData(userId);
+    
+    if (currentUser) {
+        userTitle.textContent = currentUser.full_name || currentUser.username || 'User Details';
+        userSubtitle.textContent = `Profile ID: ${currentUser.id}`;
+        setStatusBadge(Boolean(currentUser.isVerified));
+        renderOverview();
+        renderProfileDetails();
+    } else {
+        userTitle.textContent = 'Profile Not Found';
+        userSubtitle.textContent = `Could not find profiles row matching ID: ${userId}`;
+    }
+
+    await fetchUserPets(userId);
+    renderPets();
+
+    const requests = await fetchUserRequests(userId);
+    const { petMap, profileMap } = await fetchLookupMaps(requests);
+    renderRequests(petMap, profileMap);
+}
+
+window.addEventListener('DOMContentLoaded', loadUserPage);
+    </script>
+</body>
+</html>

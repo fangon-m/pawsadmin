@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Paws & Pals Admin</title>
+    <!-- Configuration -->
+    <script src="config.js"></script>
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        /* Header/Navigation */
+        .header {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-logo {
+            max-width: 40px;
+            height: auto;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #FFA500 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: #d32f2f;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: white;
+            padding: 0 30px;
+            display: flex;
+            gap: 0;
+        }
+
+        .nav-item {
+            padding: 16px 20px;
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-item:hover {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .nav-item.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        .main-content {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .kpi-card.users {
+            border-left-color: #667eea;
+        }
+
+        .kpi-card.verified {
+            border-left-color: #4caf50;
+        }
+
+        .kpi-card.pets {
+            border-left-color: #ff9800;
+        }
+
+        .kpi-card.adopted {
+            border-left-color: #2196f3;
+        }
+
+        .kpi-icon {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            color: #999;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 42px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .kpi-change {
+            font-size: 12px;
+            color: #4caf50;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .kpi-change.negative {
+            color: #f44336;
+        }
+
+        /* Pending Verifications Section */
+        .pending-section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-badge {
+            background: #ff9800;
+            color: white;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        /* Table Styles */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f9f9f9;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        .verification-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .verification-type.user {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .verification-type.pet {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-approve {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-approve:hover {
+            background: #45a049;
+        }
+
+        .btn-reject {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-reject:hover {
+            background: #da190b;
+        }
+
+        .btn-view {
+            background: #2196f3;
+            color: white;
+        }
+
+        .btn-view:hover {
+            background: #0b7dda;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state-text {
+            color: #999;
+            font-size: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .main-content {
+                padding: 15px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-responsive {
+                overflow-x: auto;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <img src="images/logo-02.png" alt="Paws & Pals" class="header-logo">
+        </div>
+        <div class="header-right">
+
+                <!-- Navbar -->
+    <div class="navbar" style="margin-right: 350px; gap: 20px;">
+        <a href="dashboard.html" class="nav-item active">
+            <span>📊</span>
+            <span>Dashboard</span>
+        </a>
+        <a href="users.html" class="nav-item">
+            <span>👥</span>
+            <span>Users</span>
+        </a>
+        <a href="pets.html" class="nav-item">
+            <span>🐾</span>
+            <span>Pets</span>
+        </a>
+        <a href="adoptions.html" class="nav-item">
+            <span>❤️</span>
+            <span>Adoptions</span>
+        </a>
+    </div>
+            <div class="user-info">
+                <div>
+                    <div style="font-weight: 600;">Admin User</div>
+                    <div style="font-size: 12px; color: #999;">System Administrator</div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+    <div class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="page-title">Dashboard</div>
+            <div class="page-subtitle">Welcome back! Here's your admin overview.</div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <!-- Total Users -->
+            <div class="kpi-card users">
+                <div class="kpi-icon">👥</div>
+                <div class="kpi-label">Total Users</div>
+                <div class="kpi-value" id="totalUsersValue">--</div>
+                <div class="kpi-change">
+                    <span id="totalUsersChange">Loading...</span>
+                </div>
+            </div>
+
+            <!-- Total Verified Users -->
+            <div class="kpi-card verified">
+                <div class="kpi-icon">✓</div>
+                <div class="kpi-label">Verified Users</div>
+                <div class="kpi-value" id="verifiedUsersValue">--</div>
+                <div class="kpi-change">
+                    <span id="verifiedUsersChange">Loading...</span>
+                </div>
+            </div>
+
+            <!-- Total Pets Listed -->
+            <div class="kpi-card pets">
+                <div class="kpi-icon">🐾</div>
+                <div class="kpi-label">Pets Listed</div>
+                <div class="kpi-value" id="petsListedValue">--</div>
+                <div class="kpi-change">
+                    <span id="petsListedChange">Loading...</span>
+                </div>
+            </div>
+
+            <!-- Total Adopted Pets -->
+            <div class="kpi-card adopted">
+                <div class="kpi-icon">❤️</div>
+                <div class="kpi-label">Pets Adopted</div>
+                <div class="kpi-value" id="petsAdoptedValue">--</div>
+                <div class="kpi-change">
+                    <span id="petsAdoptedChange">Loading...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Verifications Section -->
+        <div class="pending-section">
+            <div class="section-title">
+                <span class="section-badge" id="verificationCount">12</span>
+                <span>Pending Verifications</span>
+            </div>
+
+            <div class="table-responsive">
+                <table id="verificationsTable">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Submitted Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="verificationsBody">
+                        <!-- Data will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== SUPABASE CONFIGURATION =====
+        // Credentials are loaded from config.js
+        
+        // Initialize Supabase client
+        let supabaseClient = null;
+        if (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && 
+            CONFIG.SUPABASE_URL !== 'YOUR_SUPABASE_URL' && CONFIG.SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY') {
+            try {
+                supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+                console.log('Supabase client initialized successfully');
+            } catch (error) {
+                console.error('Error initializing Supabase:', error);
+            }
+        } else {
+            console.warn('Supabase not configured. Using demo data. Please update config.js with your credentials.');
+        }
+
+        // Pending verifications array (will be populated from Supabase)
+        let pendingVerifications = [];
+
+        // Function to fetch KPI data from Supabase
+        async function fetchKPIData() {
+            if (!supabaseClient) {
+                console.warn('Supabase not configured. Using demo KPI data.');
+                setDemoKPIData();
+                return;
+            }
+
+            try {
+                console.log('Fetching KPI data...');
+
+                // Fetch total users
+                const { count: totalUsersCount, error: usersError } = await supabaseClient
+                    .from('profiles')
+                    .select('id', { count: 'exact', head: true });
+
+                // Fetch verified users
+                const { count: verifiedUsersCount, error: verifiedError } = await supabaseClient
+                    .from('profiles')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('isVerified', true);
+
+                // Fetch total pets
+                const { count: totalPetsCount, error: petsError } = await supabaseClient
+                    .from('pets')
+                    .select('id', { count: 'exact', head: true });
+
+                // Fetch adopted pets
+                const { count: adoptedPetsCount, error: adoptedError } = await supabaseClient
+                    .from('pets')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('adoption_status', 'adopted');
+
+                // Check for errors
+                if (usersError) console.error('Error fetching users:', usersError);
+                if (verifiedError) console.error('Error fetching verified users:', verifiedError);
+                if (petsError) console.error('Error fetching pets:', petsError);
+                if (adoptedError) console.error('Error fetching adopted pets:', adoptedError);
+
+                // Update KPI display
+                updateKPIDisplay(
+                    totalUsersCount || 0,
+                    verifiedUsersCount || 0,
+                    totalPetsCount || 0,
+                    adoptedPetsCount || 0
+                );
+
+                console.log('KPI Data:', {
+                    totalUsers: totalUsersCount,
+                    verifiedUsers: verifiedUsersCount,
+                    totalPets: totalPetsCount,
+                    adoptedPets: adoptedPetsCount
+                });
+            } catch (error) {
+                console.error('Error fetching KPI data:', error);
+                setDemoKPIData();
+            }
+        }
+
+        // Function to update KPI display
+        function updateKPIDisplay(totalUsers, verifiedUsers, totalPets, adoptedPets) {
+            // Format numbers with commas
+            const formatNumber = (num) => num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+            // Calculate percentages (demo)
+            const userPercentage = ((verifiedUsers / totalUsers) * 100).toFixed(0);
+            const adoptionRate = ((adoptedPets / totalPets) * 100).toFixed(0);
+
+            // Update total users
+            document.getElementById('totalUsersValue').textContent = formatNumber(totalUsers);
+            document.getElementById('totalUsersChange').textContent = `↑ ${userPercentage}% verified`;
+
+            // Update verified users
+            document.getElementById('verifiedUsersValue').textContent = formatNumber(verifiedUsers);
+            const verifiedPercentage = ((verifiedUsers / totalUsers) * 100).toFixed(1);
+            document.getElementById('verifiedUsersChange').textContent = `✓ ${verifiedPercentage}% of all users`;
+
+            // Update pets listed
+            document.getElementById('petsListedValue').textContent = formatNumber(totalPets);
+            document.getElementById('petsListedChange').textContent = `↑ ${totalPets} active listings`;
+
+            // Update adopted pets
+            document.getElementById('petsAdoptedValue').textContent = formatNumber(adoptedPets);
+            document.getElementById('petsAdoptedChange').textContent = `❤️ ${adoptionRate}% adoption rate`;
+        }
+
+        // Function to set demo KPI data
+        function setDemoKPIData() {
+            updateKPIDisplay(1247, 1089, 3456, 892);
+        }
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+            });
+        }
+
+        // Function to fetch pending verifications from Supabase
+        async function fetchPendingVerifications() {
+            if (!supabaseClient) {
+                console.warn('Supabase not configured. Using demo data.');
+                return getMockData();
+            }
+
+            try {
+                console.log('Fetching pending verifications from Supabase...');
+                
+                // Fetch users who have applied for verification (have nationality AND birthdate)
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .select('id, username, full_name, created_at, nationality, birthdate, isVerified')
+                    .not('nationality', 'is', null)
+                    .not('birthdate', 'is', null)
+                    .eq('isVerified', false)
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.error('Error fetching from Supabase:', error);
+                    alert(`Error fetching data: ${error.message}`);
+                    return [];
+                }
+
+                console.log(`Total profiles fetched: ${data?.length || 0}`);
+                console.log('Sample data:', data?.[0]);
+
+                if (!data || data.length === 0) {
+                    console.warn('No pending verifications found');
+                    return [];
+                }
+
+                console.log(`Pending verifications found: ${data.length}`);
+
+                // Map Supabase data to our format
+                return data.map(user => ({
+                    id: user.id,
+                    type: 'user',
+                    name: user.full_name || user.username || 'Unknown',
+                    email: user.username || 'N/A',
+                    submitted: user.created_at,
+                    status: 'pending',
+                    nationality: user.nationality,
+                    birthdate: user.birthdate
+                })) || [];
+            } catch (error) {
+                console.error('Error:', error);
+                alert(`Unexpected error: ${error.message}`);
+                return [];
+            }
+        }
+
+        // Function to get mock data (for demo/fallback)
+        function getMockData() {
+            return [
+                {
+                    id: '1',
+                    type: 'user',
+                    name: 'Sarah Johnson',
+                    email: 'sarah.johnson@email.com',
+                    submitted: '2026-06-08',
+                    status: 'pending'
+                },
+                {
+                    id: '2',
+                    type: 'user',
+                    name: 'Michael Chen',
+                    email: 'michael.chen@email.com',
+                    submitted: '2026-06-07',
+                    status: 'pending'
+                },
+                {
+                    id: '3',
+                    type: 'user',
+                    name: 'Lisa Rodriguez',
+                    email: 'lisa.rodriguez@email.com',
+                    submitted: '2026-06-06',
+                    status: 'pending'
+                }
+            ];
+        }
+
+        // Function to populate the table
+        async function populateVerifications() {
+            const tbody = document.getElementById('verificationsBody');
+            const verificationCount = document.getElementById('verificationCount');
+
+            // Show loading state
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px;">
+                        <div style="display: inline-flex; align-items: center; gap: 10px; color: #667eea;">
+                            <div class="spinner"></div>
+                            <span>Loading pending verifications...</span>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            // Fetch data
+            pendingVerifications = await fetchPendingVerifications();
+
+            if (!supabaseClient) {
+                tbody.innerHTML += `
+                    <tr>
+                        <td colspan="6" style="padding: 10px; background: #fff3cd; border-top: 1px solid #ffc107;">
+                            <strong>⚠️ Demo Mode:</strong> Supabase not configured. Using sample data. Check console for details.
+                        </td>
+                    </tr>
+                `;
+            }
+
+            if (pendingVerifications.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">✓</div>
+                                <div class="empty-state-text">No pending verifications</div>
+                                
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                verificationCount.textContent = '0';
+                return;
+            }
+
+            tbody.innerHTML = pendingVerifications.map(item => `
+                <tr>
+                    <td>
+                        <span class="verification-type ${item.type}">
+                            ${item.type === 'user' ? 'User' : 'Pet'}
+                        </span>
+                    </td>
+                    <td><strong>${item.name}</strong></td>
+                    <td>${item.email}</td>
+                    <td>${formatDate(item.submitted)}</td>
+                    <td>
+                        <span style="display: inline-block; padding: 4px 12px; background: #fff3cd; color: #856404; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                            Pending Review
+                        </span>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <a href="verification.html?id=${item.id}" class="btn btn-view" style="text-decoration: none; display: inline-block;">View</a>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            verificationCount.textContent = pendingVerifications.length;
+        }
+
+
+
+        // Function to view details (now navigates to verification page)
+        function viewDetails(id) {
+            window.location.href = `verification.html?id=${id}`;
+        }
+
+        // Function to navigate between sections
+        function navigateTo(section) {
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.nav-item').classList.add('active');
+
+            // In a real app, you would load different content here
+            // For demo purposes, we'll show an alert
+            const sectionNames = {
+                'dashboard': 'Dashboard',
+                'users': 'Users Management',
+                'pets': 'Pets Management',
+                'adoptions': 'Adoptions Management'
+            };
+            alert(`Navigating to ${sectionNames[section]}...\n\nThis would load the respective page content.`);
+        }
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                // Redirect to login page
+                window.location.href = 'index.html';
+            }
+        }
+
+        // Load data on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchKPIData();
+            populateVerifications();
+        });
+    </script>
+</body>
+</html>
